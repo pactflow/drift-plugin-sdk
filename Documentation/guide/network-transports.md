@@ -29,9 +29,12 @@ capability: 7
 ```
 
 The AsyncAPI plugin chooses a server for the operation, then hands the work to the transport whose key matches the
-server's `protocol`. If the server has no `protocol`, it uses the protocol of the channel's binding, when the channel
-has exactly one. Any string works as a protocol, so a server with `protocol: ws` uses a plugin with the key `ws`. With
-no matching transport, the operation fails with `Unsupported capability network-transport:<protocol>`.
+protocol. When the channel has bindings for exactly one protocol, it uses that protocol, even if the server's is
+different. Otherwise it uses the server's `protocol`. For example, a channel with only a `ws` binding uses the plugin
+with the key `ws`, on a server with `protocol: wss` too.
+
+Any string works as a protocol, so a server with `protocol: ws` uses a plugin with the key `ws`. With no matching
+transport, the operation fails with `Unsupported capability network-transport:<protocol>`.
 
 ```yaml
 # AsyncAPI document
@@ -79,9 +82,9 @@ into a plan: everything it needs later to connect, send and receive. Do not conn
 | `channel-address` | The address of the operation's channel |
 | `message-id` | The message being sent or captured, when it is known |
 | `server` | The chosen server, a map: `host` and `protocol`, and `protocol-version`, `pathname` and `bindings` when the document has them |
-| `channel-bindings`, `operation-bindings`, `message-bindings` | The bindings for the server's protocol, when the document has them |
+| `channel-bindings`, `operation-bindings`, `message-bindings` | The bindings for the [chosen protocol](#choosing-the-plugin), when the document has them |
 | `testcase-overrides` | The operation's parameters from the test case. Use these to let a test override a connection detail or a timeout. |
-| `correlation` | The message's correlation ID, when the document has one: `location`, and `description` and `id` when set |
+| `correlation` | The message's correlation ID, when the document has one: `location`, and `description` when set. The ID itself comes later, in the execution plan. |
 | `reply` | The reply, when the operation has one: `channel-address`, `content-type`, `address-location` and `message`, when set |
 
 ### The plan
@@ -107,11 +110,14 @@ plan to the `async-operations` calls.
 | `payload` | The message to send, already encoded by the message's data format: a string or bytes |
 | `headers` | The message headers to send, as a map, when the message has any |
 | `timeout` | A map with `timeout-ms`, the longest to wait for a message, and `capture-window-ms`, how long to keep capturing after a message is sent. Either can be absent: use a default of your own. |
-| `correlation`, `reply` | As in the [transport plan request](#the-transport-plan-request) |
+| `correlation` | As in the [transport plan request](#the-transport-plan-request), with an `id`. `id-generated` is `true` when the test case gave no ID and the AsyncAPI plugin made one up. |
+| `reply` | As in the [transport plan request](#the-transport-plan-request) |
 | `execution-mode` | The execution mode |
 | `transport-protocol` | The protocol the AsyncAPI plugin chose. Drift uses it to send the calls to this plugin. |
 
 The other fields belong to the AsyncAPI plugin and the data format plugins.
+
+When `id-generated` is `true`, do not wait only for a message with that ID: the service may not send it back.
 
 `complete-async-operation` does not receive the execution plan. Keep what it needs, such as the timeout, with the
 connection in `begin-async-operation`.

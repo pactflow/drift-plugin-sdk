@@ -20,7 +20,8 @@ world my-datasets {
 }
 ```
 
-List the content types and file extensions it loads in the capability's metadata. The data plugin lists:
+You can list the content types and file extensions it loads in the capability's metadata, though Drift does not read
+them. The data plugin lists:
 
 ```yaml
 key: dataset-file

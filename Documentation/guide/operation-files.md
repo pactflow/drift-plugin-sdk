@@ -35,10 +35,12 @@ load it:
 - For a local file, `can-load-file(file-name, file-ext, header)`. `header` is the first 32 bytes of the file.
 - For a file fetched from a URL, `can-load-contents(content-type, header)`.
 
-List the content types and file extensions the plugin loads in the capability's metadata, as `content-type` and
-`file-ext` entries. Then check the header for something that marks the format, such as a `#%RAML` line, and return
-`true` only for files the plugin can load. Several plugins may accept YAML or JSON files, so do not answer `true` on
-the extension alone.
+Drift chooses by the answer alone. Check the extension or the content type, then check the header for something that
+marks the format, such as a `#%RAML` line, and return `true` only for files the plugin can load. Several plugins may
+accept YAML or JSON files, so do not answer `true` on the extension alone.
+
+You can also list the content types and file extensions in the capability's metadata, as `content-type` and `file-ext`
+entries. They describe the plugin, but Drift does not read them.
 
 32 bytes is not enough when the marker is a key that need not come first, as `openapi` is in an OpenAPI document. WIT
 `1.2.0`, first published with Drift bundle `2610.4.0`, adds the `file-loader-v2` interface for this. Drift calls its
@@ -88,7 +90,14 @@ prepare-operation: func(namespace: string, operation-id: string, inputs: data-va
 ```
 
 Build what is needed to run the operation, and return it as a map: the request, or for a message, the execution plan.
-`inputs` holds the operation's parameters from the test case, with expressions already resolved.
+`inputs` holds the operation's parameters from the test case, with expressions already resolved. It can also have these
+fields, which are not parameters:
+
+| Field | Contents |
+| --- | --- |
+| `options` | The operation's `options` from the test case |
+| `execution-mode` | The operation's `execution-mode` from the test case |
+| `omit` | The operation's `omit`: a list of the inputs to leave out of the request |
 
 Drift then adds the test case's `options` to the map, and fires `operation:prepared` with it. Event listeners can
 change the map, such as to add authentication, before the operation runs.
@@ -116,9 +125,9 @@ To make an HTTP request, use the host's `http` import: it uses the operating sys
 settings in the environment. See [The runtime](runtime.md#http). Fire `http:request` before the request, so that
 other plugins can change it.
 
-The WIT marks `invoke-operation` as deprecated in favour of `invoke-operation-v2`, but Drift does not call
-`invoke-operation-v2` at present. Implement `invoke-operation`. If the plugin exports `operations-v2`, its
-`invoke-operation-v2` can return an error.
+The WIT marks `invoke-operation` as deprecated, and says that Drift calls `invoke-operation-v2` first. Drift does not
+call `invoke-operation-v2` at present, whether or not the plugin exports it. Implement `invoke-operation`. If the
+plugin exports `operations-v2`, its `invoke-operation-v2` can return an error.
 
 ## validate-operation-v2
 
@@ -132,7 +141,10 @@ Check the result of the operation against the specification and the test case:
 | --- | --- |
 | `plan` | The map `prepare-operation` returned, after any changes |
 | `expectation` | The expected result from the test case |
-| `result` | What `invoke-operation` returned, or for a message, what the transport captured |
+| `result` | What `invoke-operation` returned, or for a message, what the transport captured. An `error` value if that step failed. |
+
+Check for an `error` value in `result` first, and return it as `completed(err(...))`. Drift still calls this function
+when the request could not be made or no message arrived, and an `ok` would pass the operation.
 
 Return `completed(ok(...))` for a pass. For a failure, return `completed(err(...))` with a map of errors keyed by kind.
 Drift treats any `ok` as a pass, whatever it holds. See [Validation errors](values-and-results.md#validation-errors).

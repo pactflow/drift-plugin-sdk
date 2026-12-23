@@ -17,7 +17,7 @@ Import `config` to read configuration.
 | Function | Returns |
 | --- | --- |
 | `get-plugin-config()` | The plugin's own configuration, or none |
-| `get-plugin-config-file-value(key)` | The bytes of the file that the configuration value `key` names. None if there is no such key or file. |
+| `get-plugin-config-file-value(key)` | The bytes of the file that the configuration value `key` names. None if there is no such key or file. An error if the file is there but cannot be read. |
 | `get-config()` | Drift's whole configuration. Paths in it are paths on the host, not in the plugin. |
 
 The plugin's configuration comes from three places:
@@ -30,7 +30,7 @@ The plugin's configuration comes from three places:
   ```
 
 - `--plugin-value my-plugin:timeout-ms=2000` on the command line;
-- the plugin's `config` in a test case, while that test case runs:
+- the plugin's `config` in a test case:
 
   ```yaml
   plugins:
@@ -39,9 +39,12 @@ The plugin's configuration comes from three places:
         timeout-ms: 2000
   ```
 
-Drift merges the test case's `config` over the other two, so a test case's value wins.
+Drift merges the three. When more than one sets a key, `--plugin-value` wins, then the test case's `config`, then the
+configuration file.
 
-The plugin's name here is its file name without `.plugin`, as a test case names it, not the name in its manifest.
+The configuration file and `--plugin-value` find the plugin by the `name` in its manifest. A test case names it by its
+file name without `.plugin`. Give a plugin the same name in both places: when they differ, a section or a
+`--plugin-value` under the file name has no effect.
 
 ## Logging
 
@@ -72,7 +75,8 @@ and the proxy settings in the environment, which a plugin cannot easily do itsel
 It returns a map with `status_code`, `headers` (when there are any) and `body`, as bytes, or an error message when
 the request could not be made.
 
-`http2` has the same function over HTTP/2. Its response also has `trailers` when the server sends any.
+`http2` has the same function over HTTP/2. For an `http://` URL, its response also has `trailers` when the server
+sends any. For an `https://` URL, trailers are not returned.
 
 ## Child processes
 
@@ -98,22 +102,45 @@ and `*:failed` every failure.
 
 Drift fires:
 
-| Event | When |
-| --- | --- |
-| `plugin:loaded`, `plugin:unloaded` | A plugin is loaded or unloaded |
-| `file:loaded` | A file a test case names is loaded |
-| `script:loaded` | A Lua script is loaded |
-| `testcase:loaded`, `testcase:started`, `testcase:finished` | A test case file is loaded, starts or finishes |
-| `operation:started` | An operation starts |
-| `operation:prepared` | An operation's request or plan is ready, before it runs |
-| `operation:invoked` | An operation has run, before it is checked |
-| `operation:passed`, `operation:failed`, `operation:skipped` | An operation's outcome |
-| `operation:finished` | An operation is complete |
-| `http:request`, `http:response` | An HTTP request is about to be sent, or its response arrived |
+| Event | When | Data |
+| --- | --- | --- |
+| `plugin:loaded`, `plugin:unloaded` | A plugin is loaded or unloaded | A list: `<name>:<version>`, and the manifest as a map |
+| `file:loaded` | A file a test case names is loaded | A map: `file_type`, `details` and `plugin` |
+| `script:loaded` | A Lua script is loaded | The file name |
+| `testcase:loaded` | A test case file is loaded | A map: `path` and `testcases` |
+| `testcase:started` | A test case starts | A list: index, title, number of operations |
+| `testcase:finished` | A test case finishes | A list: index, title, whether it passed, its totals, the totals so far |
+| `operation:started` | An operation starts | A list: index, description, key, test case title, dataset |
+| `operation:prepared` | An operation's request or plan is ready, before it runs | A list: operation key, and the request or plan |
+| `operation:invoked` | An operation has run, before it is checked | A list: operation key, and the result |
+| `operation:passed` | An operation passed | A list: index, description, key, test case title, seconds taken |
+| `operation:failed` | An operation failed | A list: index, description, key, test case title, error, seconds taken |
+| `operation:skipped` | An operation was skipped by a filter | A list: index, description, key, test case title |
+| `operation:finished` | An operation is complete | A list: index, description, key, test case title, seconds taken |
 
-For some events, a value the handler returns is merged into the event's data, and the merged data is used. With
-`operation:prepared`, a plugin can add authentication to a request before it is sent, and with `http:request` it can
-add headers. For most events, a returned value only reaches the handlers after it.
+`http:request`, before an HTTP request is sent, and `http:response`, when its response arrives, come from the plugin
+that makes the request, such as Drift's OpenAPI plugin. The `http` import does not fire them. Drift also fires them
+when it fetches a specification from a URL. The data is the request map or the response map described under
+[HTTP](#http).
+
+### Changing the data
+
+A handler can change what Drift uses by returning a value from `operation:prepared`, `operation:invoked`,
+`http:request` or, for most plugins, `http:response`. With `operation:prepared`, a plugin can add authentication to a
+request before it is sent, and with `http:request` it can add headers.
+
+The returned value replaces the data. It is not merged into it, so return all of it: change the map you were given,
+and return the whole map. A handler for `http:request` that returns only `headers` loses the URL, and the request
+fails.
+
+`operation:prepared` and `operation:invoked` pass a list, but Drift uses the returned value in place of the list's
+second item. Return only the changed request, plan or result, not the list.
+
+When several handlers return a value for one event, each gets what the one before it returned, and Drift merges the
+values they return. So a handler for `operation:prepared` or `operation:invoked` can be given the map itself, not the
+list, when another handler ran first. Handlers run in no set order.
+
+For every other event, a returned value only reaches the handlers after it. To leave the data as it is, return none.
 
 A plugin can fire events of its own by importing `events` and calling `fire-event(event, data)`. Name them with `:`
 between the parts, such as `http:response:body:json`, so that listeners can use wildcards.

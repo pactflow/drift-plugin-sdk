@@ -31,7 +31,7 @@ plugin that subscribes to events also exports `event-callback`.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `name` | string | The plugin's name. Test cases do not use it: they name a plugin by its file name. |
+| `name` | string | The plugin's name. `drift.config.toml` and `--plugin-value` use it to find the plugin. Test cases name a plugin by its file name, so make the two the same. |
 | `version` | string | The plugin's version, in semver |
 | `description` | string | A short description, shown to users |
 | `interface-version` | u16 | The major version of the WIT the plugin was built against. Drift refuses a plugin whose major version it does not implement. `0` is treated as `1`. The SDKs set it. |
@@ -50,11 +50,13 @@ The metadata keys Drift reads:
 
 | Key | Capabilities | Meaning |
 | --- | --- | --- |
-| `content-type` | `DATA-FORMAT`, `OPERATION-FILE`, `DATASET-FILE` | A content type the plugin handles. Repeat it for each one. A data format can use a pattern, such as `application/*+json`. |
-| `file-ext` | `OPERATION-FILE`, `DATASET-FILE` | A file extension the plugin loads, without the dot |
+| `content-type` | `DATA-FORMAT` | A content type the plugin handles. Repeat it for each one. It can be a pattern, such as `application/*+json`. |
 
-Drift's own transport plugins also set a `protocol` entry. Drift does not read it: the capability's `key` is what
-matters.
+Drift's own plugins set other entries, which describe the plugin but which Drift does not read:
+
+- `content-type` and `file-ext`, for `OPERATION-FILE` and `DATASET-FILE`. Drift chooses a plugin for a file only by
+  what its `can-load-file` and `can-load-contents` return.
+- `protocol`, for `NETWORK-TRANSPORT`. The capability's `key` is what matters.
 
 ## Exported interfaces
 
@@ -86,7 +88,8 @@ WIT `1.2.0` adds `file-loader-v2`, which gives the plugin the file's top-level k
 | `validate-operation(namespace, operation-id, expectation, result) -> future-computation` | To check the result, when the plugin does not export `operations-v2` |
 
 The WIT marks `invoke-operation` and `validate-operation` as deprecated. Drift still calls `invoke-operation` for
-every HTTP operation, so an operation file plugin needs it. See [Operation files](operation-files.md).
+every HTTP operation, so an operation file plugin needs it. A comment in the WIT says that Drift calls
+`invoke-operation-v2` first. That is not what Drift does at present. See [Operation files](operation-files.md).
 
 ### operations-v2
 
@@ -149,7 +152,7 @@ See [Values and results](values-and-results.md#results).
 
 | Function | When Drift calls it |
 | --- | --- |
-| `handler(event, data) -> option<data-value>` | When an event the plugin subscribes to fires. A returned value is merged into the event data. |
+| `handler(event, data) -> option<data-value>` | When an event the plugin subscribes to fires. For some events, a returned value replaces the event data. See [Changing the data](runtime.md#changing-the-data). |
 
 ## Host imports
 

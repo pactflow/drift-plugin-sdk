@@ -36,7 +36,8 @@ data format only through `supports-content-type`, and ignore the metadata. In la
 metadata first, and `supports-content-type` is the fallback for a content type the metadata does not match, such as
 one a user adds in configuration. The JSON plugin reads a `content_types` list from its configuration for this.
 
-Drift passes the content type as it was received, with its parameters: `application/hal+json; charset=UTF-8`.
+Ignore parameters in `supports-content-type`, so that `text/csv; charset=UTF-8` gets the same answer as `text/csv`.
+Drift's OpenAPI and AsyncAPI plugins usually remove them before they look for a data format, but do not rely on it.
 
 ## parse
 
@@ -46,7 +47,8 @@ parse: func(data: data-value, content-type: option<string>) -> future-computatio
 
 Drift calls `parse` to read a body into a value, such as when it receives an HTTP response or a message. `data` is a
 string or bytes. Return the value in `completed(ok(...))`, or `completed(err(...))` with a message when the body is
-not valid.
+not valid. `content-type`, when there is one, is as it was received, with its parameters:
+`application/hal+json; charset=UTF-8`.
 
 A binary format that cannot be read without its schema, such as Protobuf, does nothing in `parse`. It returns the
 bytes, converting a string or null to bytes, and reads them in `validate`, which gets the schema.
@@ -60,8 +62,8 @@ construct: func(data: data-value) -> future-computation;
 Drift calls `construct` to build an outgoing body, such as a message an AsyncAPI operation publishes. Return a string
 or bytes.
 
-For a text format, `data` is the value to write. For a message whose AsyncAPI payload has a `schemaFormat`, `data` is
-a map:
+For a text format, `data` is the value to write. For a message whose AsyncAPI payload has a `schemaFormat` that is not
+[JSON Schema](#the-schema), `data` is a map:
 
 ```yaml
 payload: <the value to encode>
@@ -83,22 +85,28 @@ Drift calls `validate` to check a body. Its arguments are:
 | `expected` | The expected body from the test case, if it has one |
 | `actual` | The body received. It is the value your `parse` returned, not the raw string or bytes. |
 | `schema` | The schema the specification gives for the body, if any. See below. |
-| `content-type` | The content type received, with its parameters |
+| `content-type` | The body's content type. It is usually the one in the specification, not the one received. |
 
 Because `actual` is already parsed, `validate` must not parse it again. A plugin that accepts the raw string or bytes
 as well is easier to test, and costs little.
 
+Return the problems as a map keyed by kind, in `completed(ok(...))`. An empty map is a pass. See
+[Validation errors](values-and-results.md#validation-errors).
+
+### The schema
+
 For most formats, `schema` is the schema document as it appears in the specification, such as a JSON Schema object.
-When an AsyncAPI message payload has a `schemaFormat`, `schema` is a map:
+It can have a `schema-version` field that Drift added, such as `draft-7`, which names the JSON Schema draft.
+
+An AsyncAPI message payload can have a `schemaFormat`. When it is a JSON Schema format, `application/schema+json` or
+`application/vnd.aai.asyncapi+json` or their YAML forms, `schema` is still the schema document. For any other format,
+`schema` is a map:
 
 ```yaml
 schema-format: application/vnd.google.protobuf;version=3   # the schemaFormat
 schema: <the schema document, such as .proto source>
-message-type: orderCreated                                 # the AsyncAPI message ID
+message-type: orderCreated                                 # the root message, by default the AsyncAPI message ID
 ```
-
-Return the problems as a map keyed by kind, in `completed(ok(...))`. An empty map is a pass. See
-[Validation errors](values-and-results.md#validation-errors).
 
 ### Using JSON Schema
 

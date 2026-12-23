@@ -33,8 +33,8 @@ on the Drift documentation site.
 
 ## Using it in a test case
 
-List the plugin in the test case's `plugins`, by its file name without `.plugin`. The name in the plugin's manifest is
-not used here:
+List the plugin in the test case's `plugins`, by its file name without `.plugin`. Give the plugin the same
+name in its manifest, because its [configuration](runtime.md#configuration) can be looked up by that name:
 
 ```yaml
 plugins:
