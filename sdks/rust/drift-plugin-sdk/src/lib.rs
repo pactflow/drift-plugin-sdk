@@ -38,6 +38,11 @@
 //! ```
 //!
 //! Use the same `wit-bindgen` version as this crate, which is 0.62.
+//!
+//! # The plugin guide
+//!
+//! What Drift passes to each function, and what it expects back, is in the
+//! [plugin guide](https://github.com/pactflow/drift-plugin-sdk/tree/main/Documentation/guide).
 
 pub mod bindings;
 mod convert;

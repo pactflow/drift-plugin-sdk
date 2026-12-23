@@ -133,7 +133,9 @@ So you do not mistake absence for a bug:
   template.
 - `conformance/data-values/` has vectors. `conformance/suites/` has none, and the end-to-end CI job that
   runs suites against a pinned Drift bundle is a TODO in `ci.yml`.
-- The plugin guide has not been moved here from Drift.
+- The plugin guide is in `Documentation/guide/`. It describes WIT `1.0.0`, and does not yet cover the
+  `operation-coverage` interface. When a later WIT changes what Drift passes or expects, update the guide in the same
+  change that vendors that WIT.
 - Only the Rust SDK has been released (`0.1.0`, tag `rust/v0.1.0`). A new SDK's first release needs a
   maintainer, as that one did: see [`Documentation/releasing.md`](Documentation/releasing.md). It must be
   given a version: `prepare-release.yml` with `<name>=<version>`.
