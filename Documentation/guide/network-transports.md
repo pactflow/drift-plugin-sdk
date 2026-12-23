@@ -61,7 +61,8 @@ The AsyncAPI plugin gives each operation an execution mode, and Drift makes a di
 
 Every operation first gets a `plan-transport` call, while it is prepared.
 
-In `async-inject`, `publish-message` is the only call, so it must connect, send and disconnect by itself.
+In `async-inject`, `publish-message` is the only call, so it must connect, send and disconnect by itself. When the test
+case has a `publish` trigger, Drift runs that hook instead and does not call the transport at all.
 
 ## plan-transport
 
@@ -165,7 +166,7 @@ Return the captured message as a map:
 
 | Field | Contents |
 | --- | --- |
-| `payload` | The message body, as a string or bytes, or null for an empty message. Drift parses it with the message's data format and checks it against the document. |
+| `payload` | The message body as it arrived, as a string or bytes, or null for an empty message. Drift does not parse it: the captured map goes to the operation plugin as the result, and that plugin passes the payload to the message's data format when it validates the message. |
 | `headers` | The message's headers, as a map. Empty if the protocol has none. |
 | `metadata` | Anything else about the message, as a map, such as the topic, partition or URL |
 
