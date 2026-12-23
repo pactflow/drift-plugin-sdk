@@ -129,16 +129,18 @@ A handler can change what Drift uses by returning a value from `operation:prepar
 `http:request` or, for most plugins, `http:response`. With `operation:prepared`, a plugin can add authentication to a
 request before it is sent, and with `http:request` it can add headers.
 
-The returned value replaces the data. It is not merged into it, so return all of it: change the map you were given,
-and return the whole map. A handler for `http:request` that returns only `headers` loses the URL, and the request
-fails.
+Drift does not merge the returned value into the data it passed: it uses the returned value in place of that data. So
+return all of it: change the map you were given, and return the whole map. A handler for `http:request` that returns
+only `headers` loses the URL, and the request fails. The comment on `handler` in the WIT says that the value is merged
+into the event data, which is not what Drift does.
 
 `operation:prepared` and `operation:invoked` pass a list, but Drift uses the returned value in place of the list's
 second item. Return only the changed request, plan or result, not the list.
 
-When several handlers return a value for one event, each gets what the one before it returned, and Drift merges the
-values they return. So a handler for `operation:prepared` or `operation:invoked` can be given the map itself, not the
-list, when another handler ran first. Handlers run in no set order.
+Drift only merges when several handlers return a value for the same event. The first value replaces the data. Each
+later handler gets the result so far, and the value it returns is merged into that: its keys are added or replace the
+ones there, but a key it leaves out stays. So a handler for `operation:prepared` or `operation:invoked` can be given
+the map itself, not the list, when another handler returned a value first. Handlers run in no set order.
 
 For every other event, a returned value only reaches the handlers after it. To leave the data as it is, return none.
 
