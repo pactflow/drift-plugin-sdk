@@ -42,9 +42,9 @@ The plugin's configuration comes from three places:
 Drift merges the three. When more than one sets a key, `--plugin-value` wins, then the test case's `config`, then the
 configuration file.
 
-The configuration file and `--plugin-value` find the plugin by the `name` in its manifest. A test case names it by its
-file name without `.plugin`. Give a plugin the same name in both places: when they differ, a section or a
-`--plugin-value` under the file name has no effect.
+The configuration file, `--plugin-value` and test cases all find the plugin by the `name` in its manifest. Drift looks
+for a file with that name and the `.plugin` extension only to load a plugin that is not loaded yet, so give the file the
+same name. When they differ, a section or a `--plugin-value` under the file name has no effect.
 
 ## Logging
 

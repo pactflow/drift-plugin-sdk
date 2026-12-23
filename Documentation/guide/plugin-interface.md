@@ -31,7 +31,7 @@ plugin that subscribes to events also exports `event-callback`.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `name` | string | The plugin's name. `drift.config.toml` and `--plugin-value` use it to find the plugin. Test cases name a plugin by its file name, so make the two the same. |
+| `name` | string | The plugin's name. Test cases, `drift.config.toml` and `--plugin-value` find the plugin by it. To load a plugin that is not loaded yet, Drift looks for a file with this name and the `.plugin` extension, so give the file the same name. |
 | `version` | string | The plugin's version, in semver |
 | `description` | string | A short description, shown to users |
 | `interface-version` | u16 | The major version of the WIT the plugin was built against. Drift refuses a plugin whose major version it does not implement. `0` is treated as `1`. The SDKs set it. |
