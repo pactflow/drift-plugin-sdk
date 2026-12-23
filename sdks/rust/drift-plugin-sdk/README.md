@@ -16,19 +16,22 @@ to build a `.plugin` file. A plugin still runs `wit-bindgen` for its own world. 
 `Documentation/proposals/repository-and-releases.md`, §6, for where it is going, and
 `Documentation/decisions/` for why it is as it is.
 
-## An example
+## Where to start
 
-[`examples/text-plugin`](https://github.com/pactflow/drift-plugin-sdk/tree/main/sdks/rust/examples/text-plugin) is a complete plugin: a data format for `text/plain`.
-It is the place to start, and to copy from.
+- [The plugin guide](https://github.com/pactflow/drift-plugin-sdk/tree/main/Documentation/guide) describes each
+  interface, the data Drift passes to it and what Drift expects back. This README covers only the Rust side.
+- [`examples/text-plugin`](https://github.com/pactflow/drift-plugin-sdk/tree/main/sdks/rust/examples/text-plugin) is
+  a complete plugin: a data format for `text/plain`. It is the place to start, and to copy from.
+- The [Drift plugin example](https://github.com/pactflow/drift-plugin-example) builds a CSV data format and a
+  WebSocket transport with this crate, and runs them in Drift.
 
 ## Using it
 
-The crate is not on crates.io yet. Until it is, depend on it from git, and add `wit-bindgen` at the same
-minor version this crate uses:
+Add the crate, and `wit-bindgen` at the same minor version this crate uses:
 
 ```toml
 [dependencies]
-drift-plugin-sdk = { git = "https://github.com/pactflow/drift-plugin-sdk" }
+drift-plugin-sdk = "0.1"
 wit-bindgen = "0.62"
 
 [lib]
@@ -64,8 +67,46 @@ wit_bindgen::generate!({
 drift_plugin_sdk::manifest_into_wit!(exports::drift::plugins::plugin_manifest);
 ```
 
-`wit/plugin.wit` is the `drift:plugins` WIT. It is vendored in this repository at `sdks/rust/wit/plugin.wit`,
-and Drift publishes it at `https://download.pactflow.io/drift/wit/`.
+### The WIT file
+
+`wit/plugin.wit` is the `drift:plugins` WIT, and your plugin needs its own copy. `wit_bindgen::generate!` reads WIT
+from a path in your project, so it cannot use the copy inside this crate. Use the version the crate targets,
+`drift_plugin_sdk::WIT_VERSION` (`1.0.0` for this release), from either place:
+
+- Drift's publication, `https://download.pactflow.io/drift/wit/drift-plugins/1.0.0/plugin.wit`, with its
+  `SHA256SUMS` beside it;
+- this repository at the crate's release tag, `rust/v0.1.0`, as `sdks/rust/wit/plugin.wit`.
+
+When you move to a release of this crate that targets another WIT version, replace the file.
+
+### Where the generated types are
+
+`wit-bindgen` puts the types of an interface your plugin exports under `exports::drift::plugins::<interface>`, and the
+types of an interface it only uses under `drift::plugins::<interface>`. A type defined in `interop`, such as
+`ForwardParams`, is under `drift::plugins::interop` unless your world also exports `interop`, as a plugin that yields
+must:
+
+```rust
+use drift::plugins::interop::ForwardParams;                               // world does not export interop
+use exports::drift::plugins::data_format::{FutureComputation, Guest};     // world exports data-format
+```
+
+### Testing on your machine
+
+Keep the plugin's logic in plain modules, and put the `generate!` call and the `Guest` implementations in a module
+that is only built for WebAssembly:
+
+```rust
+// lib.rs
+pub mod format;              // the plugin's logic: tested with `cargo test`
+
+#[cfg(target_arch = "wasm32")]
+mod plugin;                  // generate!, the Guest impls and export!
+```
+
+With `crate-type = ["cdylib", "rlib"]`, so that `cargo test` can link the crate, the export glue does not link on the
+host: the build fails with undefined `cabi_post_drift:plugins/...` symbols. Behind the `cfg`, it is not built there.
+The CSV plugin in the [Drift plugin example](https://github.com/pactflow/drift-plugin-example) is laid out this way.
 
 Build it for `wasm32-wasip2`, and the result is the plugin:
 
@@ -106,5 +147,7 @@ let manifest = Manifest::builder("json", "1.2.0")
 `build` fails on a missing name, version or capability key, on a capability type that does not follow
 the WIT's numbering, and on metadata that cannot be packed.
 
-A plugin that provides a data format should also implement `supports-content-type` for the same content
-types. In the Drift this SDK was tested with, a content type listed only in the manifest was not matched.
+A plugin that provides a data format should also answer `supports-content-type` for the same content types.
+Drift bundles up to `2610.4.0` match a data format only through `supports-content-type`. See
+[Data formats](https://github.com/pactflow/drift-plugin-sdk/blob/main/Documentation/guide/data-formats.md#choosing-the-plugin)
+in the plugin guide.
