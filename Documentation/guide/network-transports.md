@@ -55,13 +55,14 @@ The AsyncAPI plugin gives each operation an execution mode, and Drift makes a di
 | Mode | When | Calls, in order |
 | --- | --- | --- |
 | `async-observe` | The provider sends a message and the test captures it | `begin-async-operation`, then any trigger in the test case, then `complete-async-operation` |
-| `async-inject` | The test sends a message to the provider | `publish-message` |
+| `async-inject` | The test sends a message to the provider | `publish-message`, unless the test case has a `publish` trigger, which runs the hook instead without a transport call |
 | `async-inject-capture` | The test sends a message and captures the provider's response | `begin-async-operation`, `publish-message`, `complete-async-operation` |
 | `async-request-reply` | The operation has a `reply` | `begin-async-operation`, `publish-message`, `complete-async-operation` |
 
 Every operation first gets a `plan-transport` call, while it is prepared.
 
-In `async-inject`, `publish-message` is the only call, so it must connect, send and disconnect by itself.
+In `async-inject`, `publish-message` is the only call, so it must connect, send and disconnect by itself. When the test
+case has a `publish` trigger, Drift runs that hook instead and does not call the transport at all.
 
 ## plan-transport
 
@@ -165,7 +166,7 @@ Return the captured message as a map:
 
 | Field | Contents |
 | --- | --- |
-| `payload` | The message body, as a string or bytes, or null for an empty message. Drift parses it with the message's data format and checks it against the document. |
+| `payload` | The message body as it arrived, as a string or bytes, or null for an empty message. Drift does not parse it: the captured map goes to the operation plugin as the result, and that plugin passes the payload to the message's data format when it validates the message. |
 | `headers` | The message's headers, as a map. Empty if the protocol has none. |
 | `metadata` | Anything else about the message, as a map, such as the topic, partition or URL |
 

@@ -33,8 +33,9 @@ on the Drift documentation site.
 
 ## Using it in a test case
 
-List the plugin in the test case's `plugins`, by its file name without `.plugin`. Give the plugin the same
-name in its manifest, because its [configuration](runtime.md#configuration) can be looked up by that name:
+List the plugin in the test case's `plugins` by the `name` in its manifest. Drift first looks for a loaded plugin with
+that name. If there is none, it looks for a file with that name and the `.plugin` extension, so give the file the same
+name. Its [configuration](runtime.md#configuration) is looked up by the same name:
 
 ```yaml
 plugins:

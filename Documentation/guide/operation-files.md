@@ -141,7 +141,7 @@ Check the result of the operation against the specification and the test case:
 | --- | --- |
 | `plan` | The map `prepare-operation` returned, after any changes |
 | `expectation` | The expected result from the test case |
-| `result` | What `invoke-operation` returned, or for a message, what the transport captured. An `error` value if that step failed. |
+| `result` | What `invoke-operation` returned, or for a message, what the transport captured. For `async-inject`, it is the result of the test case's probe hook, or null when there is no probe. An `error` value if that step failed. |
 
 Check for an `error` value in `result` first, and return it as `completed(err(...))`. Drift still calls this function
 when the request could not be made or no message arrived, and an `ok` would pass the operation.

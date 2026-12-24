@@ -83,11 +83,11 @@ Drift calls `validate` to check a body. Its arguments are:
 | Argument | Contents |
 | --- | --- |
 | `expected` | The expected body from the test case, if it has one |
-| `actual` | The body received. It is the value your `parse` returned, not the raw string or bytes. |
+| `actual` | The body received. It is usually the value your `parse` returned, not the raw string or bytes. A plugin can also yield a value to `validate` without a parse step: the MCP plugin passes structured content it already has. |
 | `schema` | The schema the specification gives for the body, if any. See below. |
 | `content-type` | The body's content type. It is usually the one in the specification, not the one received. |
 
-Because `actual` is already parsed, `validate` must not parse it again. A plugin that accepts the raw string or bytes
+Because `actual` is normally already parsed, `validate` must not parse it again. A plugin that accepts the raw string or bytes
 as well is easier to test, and costs little.
 
 Return the problems as a map keyed by kind, in `completed(ok(...))`. An empty map is a pass. See
