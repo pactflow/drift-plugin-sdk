@@ -105,7 +105,7 @@ every HTTP operation, so an operation file plugin needs it. A comment in the WIT
 | `supports-content-type(content-type) -> bool` | To find a plugin for a body's content type |
 | `parse(data, content-type) -> future-computation` | To read a body, given as a string or bytes, into a value |
 | `construct(data) -> future-computation` | To build a body from a value. Returns a string or bytes. |
-| `validate(expected, actual, schema, content-type) -> future-computation` | To check a body. `actual` is the value `parse` returned. |
+| `validate(expected, actual, schema, content-type) -> future-computation` | To check a body. `actual` is usually the value `parse` returned, but a plugin can also supply a value directly. |
 
 See [Data formats](data-formats.md).
 
@@ -120,7 +120,7 @@ See [Data formats](data-formats.md).
 | Function | When Drift calls it |
 | --- | --- |
 | `begin-async-operation(namespace, operation-id, inputs) -> result<async-handle, string>` | Before the message is published or a trigger runs, to connect or subscribe. For `async-observe`, `async-inject-capture` and `async-request-reply`. |
-| `publish-message(namespace, operation-id, inputs) -> future-computation` | To publish a message. For `async-inject`, `async-inject-capture` and `async-request-reply`. |
+| `publish-message(namespace, operation-id, inputs) -> future-computation` | To publish a message. For `async-inject` when there is no `publish` trigger, and for `async-inject-capture` and `async-request-reply`. |
 | `complete-async-operation(namespace, operation-id, handle, outcome) -> future-computation` | To capture the message and release the handle. Drift always calls it after `begin-async-operation`, even when a step between them failed. |
 
 See [Network transports](network-transports.md).

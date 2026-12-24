@@ -55,7 +55,7 @@ The AsyncAPI plugin gives each operation an execution mode, and Drift makes a di
 | Mode | When | Calls, in order |
 | --- | --- | --- |
 | `async-observe` | The provider sends a message and the test captures it | `begin-async-operation`, then any trigger in the test case, then `complete-async-operation` |
-| `async-inject` | The test sends a message to the provider | `publish-message` |
+| `async-inject` | The test sends a message to the provider | `publish-message`, unless the test case has a `publish` trigger, which runs the hook instead without a transport call |
 | `async-inject-capture` | The test sends a message and captures the provider's response | `begin-async-operation`, `publish-message`, `complete-async-operation` |
 | `async-request-reply` | The operation has a `reply` | `begin-async-operation`, `publish-message`, `complete-async-operation` |
 
